@@ -34,11 +34,28 @@ Small apps for the daily things: habits, tasks, training, food, notes, money, ne
 
 All eight have a daily streak with freezes, a year of days on one map, a character with a wardrobe, and achievements. Nothing is bought with real money, and the currencies never mix.
 
+## The hub
+
+VitaGrade is also an app of its own: one bubble or tab that holds all the others.
+
+- **Android:** tap the hub bubble and the bubbles of the installed apps jump out around it, each with its own badge. Tap one to open its page in a sheet. Hold TaskTuxedo, GammaGains or EyeballEats to talk. Drag the hub onto the cross to turn it off.
+- **Windows:** the hub is a small tab that unfolds into a list of the apps on this PC, each with its badge. A click opens the app's page in the same window, and starts the app first if it is closed. The row above the page switches between the apps, and folding the hub puts everything away. Drag the tab to move it. **Start with Windows** and the position are behind a right click.
+- While the hub is on, the apps hide their own bubbles and tabs. They come back when you turn it off.
+- The hub finds the apps by itself. It needs the versions of 31 December 2026 or newer, and an older app on Windows still opens in a window of its own.
+
+| | Needs | Build |
+|---|---|---|
+| Windows | .NET SDK 9 or newer | `dotnet publish -c Release -o bin/out` in `windows` |
+| Android 8 or newer | Android Studio | `build.bat` in `android` |
+
+On Android, the hub and the apps have to be built on the same PC. The apps answer only to a hub that is signed with their own key.
+
 ## Where they run
 
 | App | Browser | Windows | Android |
 |---|---|---|---|
 | All eight | Yes | Yes | Yes |
+| The hub | No | Yes | Yes |
 
 Each app has its own repo, and its README explains how to run it.
 

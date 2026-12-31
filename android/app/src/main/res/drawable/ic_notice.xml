@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A heart with a handle, in one colour: Android tints notification icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,22.500C5,17.500 2,14 2,10.800C2,8.200 4,6.300 6.500,6.300C8.800,6.300 10.800,7.300 12,8.800C13.200,7.300 15.200,6.300 17.500,6.300C20,6.300 22,8.200 22,10.800C22,14 19,17.500 12,22.500Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M7,5.500V4.200C7,2.900 7.900,2 9.200,2H14.800C16.100,2 17,2.900 17,4.200V5.500" />
+</vector>

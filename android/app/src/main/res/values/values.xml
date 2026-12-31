@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VitaGrade</string>
+    <string name="motto">Built to survive life.</string>
+    <string name="hub">Hub bubble</string>
+    <string name="hub_about">One bubble for all of them. Tap it and they jump out.</string>
+    <string name="none">No VitaGrade app on this phone yet. Install one and it shows up here.</string>
+    <string name="old">Older than the hub. Install its new version.</string>
+    <string name="turn_off">Turn off</string>
+    <string name="bubble_on">The VitaGrade hub is on</string>
+    <string name="channel_bubble">Hub bubble</string>
+    <string name="open_failed">%1$s did not answer. Open it once by hand.</string>
+    <color name="room">#12080B</color>
+    <color name="paper">#211015</color>
+    <color name="ember">#4A1018</color>
+    <color name="bone">#FFF1EF</color>
+    <color name="ash">#BFA3A6</color>
+    <color name="fire">#FF2D3D</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/room</item>
+        <item name="android:colorAccent">@color/fire</item>
+        <item name="android:statusBarColor">@color/room</item>
+        <item name="android:navigationBarColor">@color/room</item>
+    </style>
+</resources>
