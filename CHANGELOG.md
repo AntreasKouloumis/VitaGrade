@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Every foldable tab has the same right-click menu, in its own colours: open or fold, **Settings**, **Position**, **Start with Windows** and **Quit**.
+- Dragging the tab switches its position to **Free** and leaves the padding alone. Picking a corner again brings the tab back to its old place.
+- The phone hub saves battery. Opening it and picking an app at once wakes only that app. All apps connect to the PC when the hub stays open for more than a second.
 - The hub for Windows has a settings page: position, padding and **Start with Windows**. The gear in the header opens it, and so does a right click on the tab or the tray icon. The hub moves along while you change the position, and Cancel puts it back.
 - The mouse shows the move cursor over the name in the tab, where a drag moves it.
 - The tab comes back onto the screen when a monitor is unplugged, or when the resolution or the taskbar changes.

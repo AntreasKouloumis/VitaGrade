@@ -120,32 +120,13 @@ class Shell : ApplicationContext
     public Shell(bool quiet)
     {
         panel = new Panel(this);
-        tray = new NotifyIcon { Icon = AppIcon(), Text = "VitaGrade", Visible = true, ContextMenuStrip = Menu() };
+        tray = new NotifyIcon { Icon = AppIcon(), Text = "VitaGrade", Visible = true, ContextMenuStrip = new TabMenu(this, panel) };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Toggle(); };
         panel.Show();
         if (!quiet) Open();
     }
 
     public static Icon AppIcon() => new(typeof(Shell).Assembly.GetManifestResourceStream("app.ico")!);
-
-    public ContextMenuStrip Menu()
-    {
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Open VitaGrade", null, (_, _) => Open());
-        var place = new ToolStripMenuItem("Position");
-        foreach (var (key, name) in Settings.Corners) place.DropDownItems.Add(name, null, (_, _) => { panel.MoveTo(key, Settings.PadX, Settings.PadY); Moved(true); }).Tag = key;
-        menu.Items.Add(place);
-        var start = new ToolStripMenuItem("Start with Windows", null, (_, _) => Startup.On = !Startup.On);
-        menu.Items.Add(start);
-        menu.Items.Add("Settings", null, (_, _) => ShowSettings());
-        menu.Items.Add("Quit", null, (_, _) => Quit());
-        menu.Opening += (_, _) =>
-        {
-            start.Checked = Startup.On;
-            foreach (ToolStripMenuItem item in place.DropDownItems) item.Checked = (string?)item.Tag == Settings.Corner;
-        };
-        return menu;
-    }
 
     public void Open() => panel.Unfold();
 
@@ -162,6 +143,8 @@ class Shell : ApplicationContext
 
     /// <summary>The hub moved, so an open settings window shows its new place. Moved by hand it stays there, also without Save.</summary>
     public void Moved(bool byHand) => pane?.Fill(byHand);
+
+    public void Started() => pane?.Started();
 
     /// <summary>The screens changed, so an open settings window comes back onto one.</summary>
     public void Stay() => pane?.Lay();

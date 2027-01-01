@@ -74,6 +74,9 @@ class Pane : Form
         Invalidate();
     }
 
+    /// <summary>The menu changed it while this window is open.</summary>
+    public void Started() => startup.Checked = Startup.On;
+
     void Try() { if (!filling) panel.MoveTo(Settings.Corners.Keys.ElementAt(corner.SelectedIndex), padX.Value, padY.Value); }
 
     // ---------- the look ----------

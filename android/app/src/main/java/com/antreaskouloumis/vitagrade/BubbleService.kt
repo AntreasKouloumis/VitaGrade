@@ -56,6 +56,9 @@ class BubbleService : Service() {
 
     private val changed = { draw(); if (fanOpen) fan?.draw() }
 
+    // Whoever looks at the fan for longer gets fresh numbers from the PC. A quick pick wakes only the app it opens.
+    private val wake = Runnable { if (fanOpen) Apps.here.forEach { it.wake(this) } }
+
     // Android sends the first one every minute while the screen is on
     private val minute = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -106,6 +109,7 @@ class BubbleService : Service() {
     override fun onDestroy() {
         running = null
         Apps.forget(changed)
+        bubble?.removeCallbacks(wake)
         Apps.all.forEach { it.rest(applicationContext) }
         glide.stop()
         unregisterReceiver(minute)
@@ -156,12 +160,13 @@ class BubbleService : Service() {
             val its = IntArray(2).also { hub.getLocationOnScreen(it) }
             view.open(its[0] - mine[0] + hub.width / 2f, its[1] - mine[1] + hub.height / 2f)
         }
-        Apps.here.forEach { it.wake(this) }
+        bubble?.postDelayed(wake, LOOKING)
     }
 
     private fun fold() {
         if (!fanOpen) return
         fanOpen = false
+        bubble?.removeCallbacks(wake)
         fan?.let { it.close { if (!fanOpen) it.visibility = View.GONE } }
         Apps.here.forEach { it.rest(applicationContext) }
     }
@@ -421,6 +426,9 @@ class BubbleService : Service() {
     companion object {
         const val OFF = "off"
         private const val SIZE = 42
+
+        /** Milliseconds the fan is open before all its apps connect to the PC. */
+        private const val LOOKING = 1200L
         private const val ROOM = 11
         private const val CROSS = 72
         private const val CROSS_WINDOW = 200
