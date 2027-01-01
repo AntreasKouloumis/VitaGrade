@@ -54,7 +54,7 @@ static class Program
 }
 
 /// <summary>Where the tab stands on this PC, with the same settings as the tabs of the apps.</summary>
-class Settings
+record Settings
 {
     public string Corner { get; set; } = "BottomRight";
     public int PadX { get; set; } = 12;
@@ -112,9 +112,10 @@ static class Startup
 /// <summary>Holds the tray icon and the folding window together.</summary>
 class Shell : ApplicationContext
 {
-    public readonly Settings Settings = Settings.Load();
+    public Settings Settings = Settings.Load();
     readonly NotifyIcon tray;
     readonly Panel panel;
+    Pane? pane;
 
     public Shell(bool quiet)
     {
@@ -132,10 +133,11 @@ class Shell : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open VitaGrade", null, (_, _) => Open());
         var place = new ToolStripMenuItem("Position");
-        foreach (var (key, name) in Settings.Corners) place.DropDownItems.Add(name, null, (_, _) => panel.MoveTo(key)).Tag = key;
+        foreach (var (key, name) in Settings.Corners) place.DropDownItems.Add(name, null, (_, _) => { panel.MoveTo(key, Settings.PadX, Settings.PadY); Moved(true); }).Tag = key;
         menu.Items.Add(place);
         var start = new ToolStripMenuItem("Start with Windows", null, (_, _) => Startup.On = !Startup.On);
         menu.Items.Add(start);
+        menu.Items.Add("Settings", null, (_, _) => ShowSettings());
         menu.Items.Add("Quit", null, (_, _) => Quit());
         menu.Opening += (_, _) =>
         {
@@ -147,12 +149,30 @@ class Shell : ApplicationContext
 
     public void Open() => panel.Unfold();
 
+    public void ShowSettings()
+    {
+        if (pane == null)
+        {
+            pane = new Pane(this, panel);
+            pane.FormClosed += (_, _) => pane = null;
+            pane.Open();
+        }
+        else pane.Activate();
+    }
+
+    /// <summary>The hub moved, so an open settings window shows its new place. Moved by hand it stays there, also without Save.</summary>
+    public void Moved(bool byHand) => pane?.Fill(byHand);
+
+    /// <summary>The screens changed, so an open settings window comes back onto one.</summary>
+    public void Stay() => pane?.Lay();
+
     public void Hold(string name) => panel.Hold(name);
 
     public void Toggle() { if (panel.Unfolded) panel.Fold(); else panel.Unfold(); }
 
     public void Quit()
     {
+        pane?.Close();
         tray.Visible = false;
         panel.Dispose();
         ExitThread();

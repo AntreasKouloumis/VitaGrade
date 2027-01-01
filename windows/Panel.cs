@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace VitaGrade;
 
@@ -17,7 +18,7 @@ class Panel : Form
     const int PageWidth = 410, PageHeight = 860, StripHeight = 44;
     static readonly Color Paper = Color.FromArgb(28, 14, 17), Room = Color.FromArgb(18, 8, 11), Line = Color.FromArgb(82, 40, 46), Bone = Color.FromArgb(255, 241, 239),
         Ash = Color.FromArgb(191, 163, 166), CloseHover = Color.FromArgb(196, 43, 28);
-    static readonly string IconFont = Has("Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets",
+    public static readonly string IconFont = Has("Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets",
         TextFont = Has("Segoe UI Variable Text Semibold") ? "Segoe UI Variable Text Semibold" : "Segoe UI Semibold";
     readonly Shell shell;
     readonly ToolTip tips = new();
@@ -28,9 +29,9 @@ class Panel : Form
     string shown = ""; // the app whose page is open here
     IntPtr page; // its window, once it stands in this one
     string tip = "";
-    bool open, quietly = true;
+    bool open, dragged, quietly = true;
     int hover = -1, pressed = -1; // from 0 on an app of the list, or one of these
-    const int None = -1, FoldButton = -2, CloseButton = -3;
+    const int None = -1, FoldButton = -2, CloseButton = -3, GearButton = -4;
 
     public Panel(Shell shell)
     {
@@ -48,6 +49,8 @@ class Panel : Form
         ContextMenuStrip = shell.Menu();
         // The badges change while the list is open. Folded there is nothing to look up.
         clock.Tick += (_, _) => Look();
+        SystemEvents.DisplaySettingsChanged += ScreensChanged;
+        SystemEvents.UserPreferenceChanged += TaskbarChanged;
         Tip();
     }
 
@@ -79,6 +82,7 @@ class Panel : Form
     int S(float v) => (int)MathF.Round(v * DeviceDpi / 96);
     Rectangle CloseSpot => new(ClientSize.Width - S(33), S(3), S(30), S(26));
     Rectangle FoldSpot => new(ClientSize.Width - S(57), S(3), S(24), S(26));
+    Rectangle GearSpot => new(ClientSize.Width - S(81), S(3), S(24), S(26));
     bool Paged => shown != "";
     int Above => S(HeadHeight + StripHeight);
     /// <summary>A row of the list, or with a page its place in the row above it.</summary>
@@ -86,7 +90,7 @@ class Panel : Form
 
     void Tip()
     {
-        string next = hover == FoldButton ? open ? "Fold" : "Unfold" : hover == CloseButton ? "Close VitaGrade" : hover >= 0 && hover < apps.Length ? Paged ? apps[hover].Badge == "" ? apps[hover].Name : $"{apps[hover].Name}: {apps[hover].Badge}" : apps[hover].Running ? "" : $"Start {apps[hover].Name}" : open ? "" : "VitaGrade";
+        string next = hover == FoldButton ? open ? "Fold" : "Unfold" : hover == CloseButton ? "Close VitaGrade" : hover == GearButton ? "Settings" : hover >= 0 && hover < apps.Length ? Paged ? apps[hover].Badge == "" ? apps[hover].Name : $"{apps[hover].Name}: {apps[hover].Badge}" : apps[hover].Running ? "" : $"Start {apps[hover].Name}" : open ? "" : "VitaGrade";
         if (next != tip) tips.SetToolTip(this, tip = next);
     }
 
@@ -100,7 +104,8 @@ class Panel : Form
         using var small = new Font(TextFont, S(11), GraphicsUnit.Pixel);
         const TextFormatFlags middle = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
         g.DrawImage(heart, S(16), S(6), S(20), S(20));
-        TextRenderer.DrawText(g, "VitaGrade", bold, new Rectangle(S(42), S(1), FoldSpot.Left - S(42), S(HeadHeight)), Bone, middle);
+        TextRenderer.DrawText(g, "VitaGrade", bold, new Rectangle(S(42), S(1), (open ? GearSpot : FoldSpot).Left - S(42), S(HeadHeight)), Bone, middle);
+        if (open) Button(g, GearSpot, "\uE713", hover == GearButton ? Line : null);
         Button(g, FoldSpot, open ? "\uE70D" : "\uE70E", hover == FoldButton ? Line : null);
         Button(g, CloseSpot, "\uE8BB", hover == CloseButton ? CloseHover : null);
         if (!open) return;
@@ -137,7 +142,7 @@ class Panel : Form
 
     readonly Image heart = new Icon(Shell.AppIcon(), 64, 64).ToBitmap();
 
-    static GraphicsPath Round(Rectangle r, int radius)
+    public static GraphicsPath Round(Rectangle r, int radius)
     {
         var path = new GraphicsPath();
         int d = radius * 2;
@@ -160,6 +165,7 @@ class Panel : Form
     {
         if (FoldSpot.Contains(p)) return FoldButton;
         if (CloseSpot.Contains(p)) return CloseButton;
+        if (open && GearSpot.Contains(p)) return GearButton;
         if (open) for (int i = 0; i < apps.Length; i++) if (Row(i).Contains(p)) return i;
         return None;
     }
@@ -168,12 +174,18 @@ class Panel : Form
     {
         if (now == hover) return;
         hover = now;
-        Cursor = now == None ? Cursors.Default : Cursors.Hand;
         Tip();
         Invalidate();
     }
 
-    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); Hover(Under(e.Location)); }
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        Hover(Under(e.Location));
+        // Beside the buttons the header moves the window, as in LaunchWick
+        Cursor = hover != None ? Cursors.Hand : e.Y < S(HeadHeight) ? Cursors.SizeAll : Cursors.Default;
+    }
+
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); Hover(None); }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -184,7 +196,9 @@ class Panel : Form
         if (pressed != None || e.Y >= S(HeadHeight)) return;
         var before = Location;
         ReleaseCapture();
+        dragged = true;
         SendMessage(Handle, 0xA1, 2, 0); // Windows moves it, and returns once it is dropped
+        dragged = false;
         // A press that did not move it is a click
         if (Location == before) { if (!open) Unfold(); return; }
         Dropped();
@@ -197,6 +211,7 @@ class Panel : Form
         int on = pressed == Under(e.Location) ? pressed : None;
         pressed = None;
         if (on == FoldButton) shell.Toggle();
+        else if (on == GearButton) shell.ShowSettings();
         else if (on == CloseButton) BeginInvoke(shell.Quit);
         else if (on >= 0 && on < apps.Length) Pick(apps[on]);
     }
@@ -287,7 +302,15 @@ class Panel : Form
         var area = Area;
         if (IsHandleCreated && !area.Contains(Location)) Location = area.Location; // on the right screen first, because each one has its own scale
         var size = open && Paged ? new Size(S(PageWidth + 2 * Rim), Math.Min(Above + S(PageHeight + Rim), area.Height - S(24))) : new Size(S(Wide), S(HeadHeight) + (open ? 2 * S(Rim) + Math.Max(1, apps.Length) * S(RowHeight) : 0));
-        int px = S(s.PadX), py = S(s.PadY), x, y;
+        Bounds = Spot(s, area, size, DeviceDpi);
+        Carry();
+        Invalidate();
+    }
+
+    /// <summary>Always whole on the screen, also when the place was saved on a larger one or one that is gone.</summary>
+    public static Rectangle Spot(Settings s, Rectangle area, Size size, int dpi)
+    {
+        int px = (int)MathF.Round(s.PadX * dpi / 96f), py = (int)MathF.Round(s.PadY * dpi / 96f), x, y;
         if (s.Corner == "Free") { x = s.FreeLeft; y = s.FreeBottom - size.Height; }
         else
         {
@@ -296,9 +319,7 @@ class Panel : Form
         }
         x = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - size.Width));
         y = Math.Clamp(y, area.Top, Math.Max(area.Top, area.Bottom - size.Height));
-        Bounds = new Rectangle(x, y, size.Width, size.Height);
-        Carry();
-        Invalidate();
+        return new Rectangle(x, y, size.Width, size.Height);
     }
 
     /// <summary>Dropped somewhere, it belongs to the nearest corner and keeps that distance from it.</summary>
@@ -312,20 +333,32 @@ class Panel : Form
         else
         {
             int toLeft = Left - area.Left, toRight = area.Right - Right, toTop = Top - area.Top, toBottom = area.Bottom - Bottom;
-            s.Corner = (toTop < toBottom ? "Top" : "Bottom") + (toLeft <= toRight ? "Left" : "Right");
+            // A page is nearly as tall as the screen, so a small move would already send the folded tab to the other end
+            bool top = Height > area.Height / 2 ? s.Corner.StartsWith("Top") : toTop < toBottom;
+            s.Corner = (top ? "Top" : "Bottom") + (toLeft <= toRight ? "Left" : "Right");
             s.PadX = Math.Max(0, Math.Min(toLeft, toRight)) * 96 / DeviceDpi;
-            s.PadY = Math.Max(0, Math.Min(toTop, toBottom)) * 96 / DeviceDpi;
+            s.PadY = Math.Max(0, top ? toTop : toBottom) * 96 / DeviceDpi;
         }
         s.Save();
         Place();
+        shell.Moved(true);
     }
 
-    public void MoveTo(string corner)
+    public void MoveTo(string corner, int padX, int padY)
     {
         var s = shell.Settings;
         if (corner == "Free" && s.Corner != "Free") { s.FreeLeft = Left; s.FreeBottom = Bottom; }
-        s.Corner = corner;
+        (s.Corner, s.PadX, s.PadY) = (corner, padX, padY);
         s.Save();
+        Place();
+        shell.Moved(false);
+    }
+
+    /// <summary>The place from before the settings were opened, when they are closed without saving.</summary>
+    public void PutBack(Settings was)
+    {
+        if (shell.Settings == was) return;
+        (shell.Settings = was).Save();
         Place();
     }
 
@@ -338,7 +371,14 @@ class Panel : Form
 
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) Place(); }
     protected override void OnMove(EventArgs e) { base.OnMove(e); Carry(); }
-    protected override void OnDpiChanged(DpiChangedEventArgs e) { base.OnDpiChanged(e); BeginInvoke(Place); }
+    protected override void OnDpiChanged(DpiChangedEventArgs e) { base.OnDpiChanged(e); BeginInvoke(Settle); }
+
+    // Windows tells these two after it has measured the screens again
+    void ScreensChanged(object? sender, EventArgs e) { if (IsHandleCreated) BeginInvoke(Settle); }
+    void TaskbarChanged(object? sender, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.Desktop && IsHandleCreated) BeginInvoke(Settle); }
+
+    /// <summary>Back to its place after a change of the screens. While the mouse holds it, the drop does that.</summary>
+    void Settle() { if (!dragged && Visible) { Place(); shell.Stay(); } }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
@@ -363,12 +403,11 @@ class Panel : Form
         // (WM_WINDOWPOSCHANGING: the second handle is the window to stand below, and flag 4 leaves the order alone)
         if (m.Msg == 0x46 && page != 0 && (Marshal.ReadInt32(m.LParam, 2 * IntPtr.Size + 16) & 4) == 0) Marshal.WriteIntPtr(m.LParam, IntPtr.Size, page);
         base.WndProc(ref m);
-        if (m.Msg == 0x7E && Visible) Place(); // the screens changed
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { if (IsHandleCreated) LetGo(); clock.Dispose(); tips.Dispose(); }
+        if (disposing) { SystemEvents.DisplaySettingsChanged -= ScreensChanged; SystemEvents.UserPreferenceChanged -= TaskbarChanged; if (IsHandleCreated) LetGo(); clock.Dispose(); tips.Dispose(); }
         base.Dispose(disposing);
     }
 

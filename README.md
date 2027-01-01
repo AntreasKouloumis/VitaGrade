@@ -23,13 +23,13 @@ Small apps for the daily things: habits, tasks, training, food, notes, money, ne
 
 | App | You are | You earn |
 |---|---|---|
-| HabitHell | The saint Hell wants most | Halos |
+| HabitHell | The demon hunter Hell wants most | Halos |
 | TaskTuxedo | The agent SNOOZE fears most | Actions |
-| GammaGains | The perfect human specimen | Gains |
+| GammaGains | The perfect mutant | Gains |
 | EyeballEats | The mad scientist who invented the cybernetic eye | Nutrients |
 | DuckyDraft | The most original mind left on Earth | Eurekas |
 | SumSaver | The genius who found the formula of saving | Phews |
-| WiseSnack | The grand master of forbidden wisdom | Crumbs |
+| WiseSnack | The warrior monk of forbidden wisdom | Crumbs |
 | BunkerBugle | The whistleblower the CEOs cannot catch | Leaks |
 
 All eight have a daily streak with freezes, a year of days on one map, a character with a wardrobe, and achievements. Nothing is bought with real money, and the currencies never mix.
@@ -39,7 +39,7 @@ All eight have a daily streak with freezes, a year of days on one map, a charact
 VitaGrade is also an app of its own: one bubble or tab that holds all the others.
 
 - **Android:** tap the hub bubble and the bubbles of the installed apps jump out around it, each with its own badge. Tap one to open its page in a sheet. Hold TaskTuxedo, GammaGains or EyeballEats to talk. Drag the hub onto the cross to turn it off.
-- **Windows:** the hub is a small tab that unfolds into a list of the apps on this PC, each with its badge. A click opens the app's page in the same window, and starts the app first if it is closed. The row above the page switches between the apps, and folding the hub puts everything away. Drag the tab to move it. **Start with Windows** and the position are behind a right click.
+- **Windows:** the hub is a small tab that unfolds into a list of the apps on this PC, each with its badge. A click opens the app's page in the same window, and starts the app first if it is closed. The row above the page switches between the apps, and folding the hub puts everything away. Drag the tab by its name to put it anywhere. The gear in its header, or **Settings** behind a right click, opens the position, the padding and **Start with Windows**. The place is remembered, and the tab always stays whole on a screen.
 - While the hub is on, the apps hide their own bubbles and tabs. They come back when you turn it off.
 - The hub finds the apps by itself. It needs the versions of 31 December 2026 or newer, and an older app on Windows still opens in a window of its own.
 
